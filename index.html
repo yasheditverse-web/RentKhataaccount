@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenant Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-border: rgba(226, 232, 240, 0.9);
+      --calc-bg: linear-gradient(135deg, rgba(239, 246, 255, 0.95), rgba(240, 253, 244, 0.95));
+      --calc-border: rgba(147, 197, 253, 0.6);
+      --calc-text: #0f172a;
+      --calc-accent: #059669;
+    }
+
+    html.dark {
+      --glass-bg: rgba(15, 23, 42, 0.76);
+      --glass-border: rgba(148, 163, 184, 0.2);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --surface: rgba(30, 41, 59, 0.85);
+      --surface-border: rgba(71, 85, 105, 0.55);
+      --calc-bg: linear-gradient(135deg, rgba(30, 58, 138, 0.38), rgba(6, 78, 59, 0.35));
+      --calc-border: rgba(96, 165, 250, 0.35);
+      --calc-text: #f1f5f9;
+      --calc-accent: #34d399;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.10), transparent 45%),
+        #f4f5f8;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    html.dark body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.20), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.16), transparent 48%),
+        #020617;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 35px -12px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .calc-box {
+      background: var(--calc-bg);
+      border: 1px solid var(--calc-border);
+      color: var(--calc-text);
+      backdrop-filter: blur(16px);
+    }
+
+    input, select, textarea {
+      background-color: var(--surface);
+      border-color: var(--surface-border);
+      color: var(--text-main);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 0.75;
+    }
+
+    /* High-contrast text overrides for Light & Dark modes */
+    html.dark .text-slate-500,
+    html.dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+
+    .seg-tab-active {
+      color: #0f172a !important;
+      opacity: 1 !important;
+    }
+    html.dark .seg-tab-active {
+      color: #ffffff !important;
+      opacity: 1 !important;
+    }
+    .seg-tab-inactive {
+      color: #475569 !important;
+      opacity: 0.85 !important;
+    }
+    html.dark .seg-tab-inactive {
+      color: #cbd5e1 !important;
+      opacity: 0.85 !important;
+    }
+
+    .apple-btn {
+      transition: transform 0.22s var(--spring), background-color 0.2s ease, box-shadow 0.22s var(--spring);
+    }
+    .apple-btn:active { transform: scale(0.965); }
+
+    .card-lift { transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring); }
+    .card-lift:hover { transform: translateY(-2px); box-shadow: 0 18px 38px -16px rgba(15, 23, 42, 0.22); }
+
+    @keyframes modalSpring {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-anim { animation: modalSpring 0.28s var(--spring) forwards; }
+
+    .seg-indicator { transition: transform 0.3s var(--spring); }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.32); border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: fixed !important; inset: 0 !important; background: #fff !important; padding: 20px !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Global Top Controls (Dark Mode, SFX Mute, EN/HI Switch) -->
+  <div class="fixed top-3 right-3 sm:top-4 sm:right-5 z-[90] flex items-center gap-1.5 glass rounded-2xl p-1.5 shadow-lg">
+    <button id="lang-toggle" onclick="toggleLang()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-blue-600 text-white apple-btn" title="Switch Language">
+      EN | हिंदी
+    </button>
+    <button id="sfx-toggle" onclick="toggleSfx()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-card apple-btn" title="Toggle Sound Effects">
+      🔊
+    </button>
+    <button id="theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-card apple-btn" title="Toggle Light/Dark Mode">
+      🌙
+    </button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-16 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== FRONT AUTH SCREEN ==================== -->
+  <section id="auth-view" class="min-h-screen flex items-center justify-center p-4 sm:p-6 pt-16">
+    <div class="glass w-full max-w-md rounded-3xl p-6 sm:p-8 modal-anim">
+      <div class="text-center mb-6">
+        <div class="mx-auto mb-3 h-12 w-12 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight" data-i18n="appTitle">Tenant Portal</h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1" data-i18n="appSubtitle">Rent, utility statements &amp; live ledger sync</p>
+      </div>
+
+      <!-- Segmented Control -->
+      <div class="relative grid grid-cols-2 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-2xl mb-6 select-none">
+        <div id="seg-thumb" class="seg-indicator absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white dark:bg-slate-700 rounded-xl shadow-sm"></div>
+        <button type="button" id="tab-landlord" onclick="switchAuthTab('landlord')" class="relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl apple-btn seg-tab-active" data-i18n="tabLandlord">
+          Landlord/Owner Portal
+        </button>
+        <button type="button" id="tab-tenant" onclick="switchAuthTab('tenant')" class="relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl apple-btn seg-tab-inactive" data-i18n="tabTenant">
+          Tenant Portal
+        </button>
+      </div>
+
+      <!-- LANDLORD AUTH -->
+      <div id="landlord-auth-panel">
+        <form id="landlord-login-form" onsubmit="handleLandlordLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1.5" data-i18n="lblPhoneEmail">Phone Number / Email ID</label>
+            <input id="login-identifier" type="text" required placeholder="9876543210 or rajesh@example.in"
+              class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-300" data-i18n="lblPassword">Password</label>
+              <button type="button" onclick="openForgotPasswordModal()" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline" data-i18n="btnForgot">
+                Forgot Password?
+              </button>
+            </div>
+            <input id="login-password" type="password" required placeholder="••••••••"
+              class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-95 text-white font-semibold text-sm shadow-md apple-btn" data-i18n="btnLogin">
+            Login
+          </button>
+
+          <p class="text-center text-xs opacity-80 pt-1">
+            <span data-i18n="noAccount">Don't have an account?</span>
+            <button type="button" onclick="toggleLandlordMode(true)" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1" data-i18n="btnCreateAcc">
+              Create Account
+            </button>
+          </p>
+        </form>
+
+        <form id="landlord-register-form" onsubmit="handleLandlordRegister(event)" class="space-y-3 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblName">Name</label>
+              <input id="reg-name" type="text" required placeholder="Full Name" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblPhone">Phone Number</label>
+              <input id="reg-phone" type="tel" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblEmail">Email ID</label>
+              <input id="reg-email" type="email" required placeholder="you@example.in" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblHouse">House Number</label>
+              <input id="reg-house" type="text" required placeholder="e.g. H-42, Sector 14" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblCreatePass">Create Password</label>
+              <input id="reg-pass" type="password" required minlength="4" maxlength="10" placeholder="4-10 chars" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1" data-i18n="lblConfirmPass">Confirm Password</label>
+              <input id="reg-confirm" type="password" required minlength="4" maxlength="10" placeholder="Repeat password" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md apple-btn mt-1" data-i18n="btnCreateAcc">
+            Create Account
+          </button>
+          <p class="text-center text-xs opacity-80 pt-1">
+            <span data-i18n="alreadyReg">Already registered?</span>
+            <button type="button" onclick="toggleLandlordMode(false)" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1" data-i18n="btnBackLogin">
+              Back to Login
+            </button>
+          </p>
+        </form>
+      </div>
+
+      <!-- TENANT AUTH -->
+      <div id="tenant-auth-panel" class="hidden">
+        <form id="tenant-login-form" onsubmit="handleTenantLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold opacity-75 mb-1.5" data-i18n="lblTenantMobile">Tenant Mobile Number</label>
+            <input id="t-login-phone" type="tel" required placeholder="e.g. 9811122233" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold opacity-75 mb-1.5" data-i18n="lblUnitNo">Room / Shop Number</label>
+            <input id="t-login-unit" type="text" required placeholder="e.g. R-101 or S-04" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold opacity-75 mb-1.5" data-i18n="lblSecretKey">Secret Key (provided by Landlord/Owner)</label>
+            <input id="t-login-key" type="text" required minlength="3" maxlength="10" placeholder="e.g. RES101 (3-10 chars)" class="w-full px-4 py-2.5 rounded-xl border text-sm font-mono uppercase" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-blue-600 text-white font-semibold text-sm shadow-md apple-btn" data-i18n="btnTenantLogin">
+            Login to Tenant Portal
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LANDLORD DASHBOARD ==================== -->
+  <section id="landlord-dashboard" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pt-16 space-y-6">
+    <!-- Top Profile Card -->
+    <div class="glass rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold tracking-wide">
+          <span id="ll-house-badge">H-42, Sector 14</span>
+          <span class="opacity-50">•</span>
+          <span id="ll-name">Rajesh Sharma</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-80 pt-1">
+          <span id="ll-phone" class="inline-flex items-center gap-1.5 font-medium">📞 +91 9876543210</span>
+          <span id="ll-email" class="inline-flex items-center gap-1.5 font-medium">✉️ rajesh.sharma@portal.in</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="openEditProfileModal()" class="px-4 py-2.5 rounded-xl surface-card text-xs sm:text-sm font-semibold apple-btn" data-i18n="btnEditProfile">
+          Edit Profile
+        </button>
+        <button onclick="openAddTenantModal('residential')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm apple-btn" data-i18n="btnAddRes">
+          + Residential
+        </button>
+        <button onclick="openAddTenantModal('commercial')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm apple-btn" data-i18n="btnAddCom">
+          + Commercial
+        </button>
+        <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-300/50 text-xs sm:text-sm font-semibold apple-btn" data-i18n="btnLogout">
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+      <div class="glass rounded-2xl p-4 sm:p-5 card-lift">
+        <p class="text-xs font-medium opacity-65" data-i18n="kpiTenants">Total Tenants</p>
+        <p id="kpi-tenants" class="text-2xl font-bold mt-1">0</p>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5 card-lift">
+        <p class="text-xs font-medium opacity-65" data-i18n="kpiBilled">Total Bill Amount</p>
+        <p id="kpi-billed" class="text-2xl font-bold mt-1">₹0</p>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5 card-lift">
+        <p class="text-xs font-medium opacity-65" data-i18n="kpiReceived">Total Received</p>
+        <p id="kpi-received" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">₹0</p>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5 card-lift">
+        <p class="text-xs font-medium opacity-65" data-i18n="kpiUnpaid">Unpaid Bills</p>
+        <p id="kpi-unpaid" class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">₹0</p>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5 card-lift col-span-2 sm:col-span-1">
+        <p class="text-xs font-medium opacity-65" data-i18n="kpiBalance">Outstanding Balance</p>
+        <p id="kpi-balance" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">₹0</p>
+      </div>
+    </div>
+
+    <!-- Saved Tenants & Shops -->
+    <div class="glass rounded-3xl p-5 sm:p-7 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold" data-i18n="savedTenantsTitle">Saved Tenants &amp; Shops</h2>
+          <p class="text-xs opacity-65" data-i18n="savedTenantsSub">Manage residential rooms, commercial shops, secret keys &amp; billing</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-slate-200/75 dark:bg-slate-800 p-1 rounded-xl">
+            <button data-filter="all" onclick="setTenantFilter('all')" class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm" data-i18n="filterAll">All</button>
+            <button data-filter="residential" onclick="setTenantFilter('residential')" class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="filterRes">Residential</button>
+            <button data-filter="commercial" onclick="setTenantFilter('commercial')" class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="filterCom">Commercial</button>
+          </div>
+          <input id="tenant-search" oninput="renderTenants()" type="search" placeholder="Search room, shop, name..."
+            class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56" />
+        </div>
+      </div>
+
+      <div id="tenants-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- Ledger Section -->
+    <div class="glass rounded-3xl p-5 sm:p-7 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold" data-i18n="ledgerTitle">Billing &amp; Payment Ledger</h2>
+          <p class="text-xs opacity-65" data-i18n="ledgerSub">Auto-calculates Paid / Paid (Advance) / Remaining / Unpaid status</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="ledger-year" onchange="renderLedger()" class="px-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Years</option>
+          </select>
+          <select id="ledger-month" onchange="renderLedger()" class="px-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Months</option>
+            <option value="01">Jan</option><option value="02">Feb</option><option value="03">Mar</option>
+            <option value="04">Apr</option><option value="05">May</option><option value="06">Jun</option>
+            <option value="07">Jul</option><option value="08">Aug</option><option value="09">Sep</option>
+            <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+          </select>
+          <input id="ledger-date" onchange="renderLedger()" type="date" title="Filter by exact bill date"
+            class="px-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="ledger-search" oninput="renderLedger()" type="search" placeholder="Search UTR, tenant, unit, status..."
+            class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-48" />
+          <button onclick="exportLedgerPDF(false)" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-xs font-semibold apple-btn" data-i18n="btnExportAll">
+            Export All PDF
+          </button>
+          <button onclick="exportLedgerPDF(true)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold apple-btn" data-i18n="btnExportFiltered">
+            Export Filtered PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/70 surface-card">
+        <table class="w-full text-left border-collapse min-w-[1180px]">
+          <thead>
+            <tr class="bg-slate-100/90 dark:bg-slate-800/90 text-[11px] font-semibold uppercase tracking-wider opacity-80 border-b border-slate-200 dark:border-slate-700">
+              <th class="py-3 px-3.5" data-i18n="thBillDate">Bill Date</th>
+              <th class="py-3 px-3.5">Month</th>
+              <th class="py-3 px-3.5" data-i18n="thUnit">Room/Shop</th>
+              <th class="py-3 px-3.5" data-i18n="thTenant">Tenant Name</th>
+              <th class="py-3 px-3.5 text-right" data-i18n="thPayable">Payable</th>
+              <th class="py-3 px-3.5" data-i18n="thRecvDate">Received Date</th>
+              <th class="py-3 px-3.5 text-right" data-i18n="thReceived">Received</th>
+              <th class="py-3 px-3.5 text-right" data-i18n="thBalance">Balance</th>
+              <th class="py-3 px-3.5 text-right" data-i18n="thAdvance">Advance</th>
+              <th class="py-3 px-3.5" data-i18n="thMethod">Method</th>
+              <th class="py-3 px-3.5" data-i18n="thUTR">UTR/TXN ID</th>
+              <th class="py-3 px-3.5" data-i18n="thStatus">Status</th>
+              <th class="py-3 px-3.5 text-center" data-i18n="thAction">Action</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-tbody" class="divide-y divide-slate-200/60 dark:divide-slate-700/60 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TENANT DASHBOARD ==================== -->
+  <section id="tenant-dashboard" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pt-16 space-y-6">
+    <div class="glass rounded-3xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <span id="td-type-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-200 mb-2">Residential</span>
+        <h1 id="td-name" class="text-2xl font-bold">Aarav Verma</h1>
+        <p class="text-sm opacity-75 mt-1">
+          <span data-i18n="lblUnitNo">Room/Shop</span>: <span id="td-unit" class="font-semibold">R-101</span> · <span data-i18n="lblPhone">Phone</span>: <span id="td-phone" class="font-medium">9811122233</span>
+        </p>
+      </div>
+      <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-300/50 text-sm font-semibold apple-btn self-start sm:self-center" data-i18n="btnLogout">
+        Logout
+      </button>
+    </div>
+
+    <div id="td-current-bill-card" class="glass rounded-3xl p-5 sm:p-7 space-y-5"></div>
+
+    <div class="glass rounded-3xl p-5 sm:p-7 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold" data-i18n="prevBillsTitle">Previous Bills</h2>
+        <span id="td-prev-count" class="text-xs font-semibold opacity-65">0 bills</span>
+      </div>
+      <div id="td-previous-bills" class="space-y-3"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-box" class="glass w-full max-w-xl rounded-3xl p-5 sm:p-7 my-auto modal-anim max-h-[92vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Printable / PDF Area -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    // ==================== I18N (EN / HINDI) ====================
+    const I18N = {
+      en: {
+        appTitle: 'Tenant Portal',
+        appSubtitle: 'Rent, utility statements & live ledger sync',
+        tabLandlord: 'Landlord/Owner Portal',
+        tabTenant: 'Tenant Portal',
+        lblPhoneEmail: 'Phone Number / Email ID',
+        lblPassword: 'Password',
+        btnForgot: 'Forgot Password?',
+        btnLogin: 'Login',
+        noAccount: "Don't have an account?",
+        btnCreateAcc: 'Create Account',
+        lblName: 'Name',
+        lblPhone: 'Phone Number',
+        lblEmail: 'Email ID',
+        lblHouse: 'House Number',
+        lblCreatePass: 'Create Password',
+        lblConfirmPass: 'Confirm Password',
+        alreadyReg: 'Already registered?',
+        btnBackLogin: 'Back to Login',
+        lblTenantMobile: 'Tenant Mobile Number',
+        lblUnitNo: 'Room / Shop Number',
+        lblSecretKey: 'Secret Key (provided by Landlord/Owner)',
+        btnTenantLogin: 'Login to Tenant Portal',
+        btnEditProfile: 'Edit Profile',
+        btnAddRes: '+ Residential',
+        btnAddCom: '+ Commercial',
+        btnLogout: 'Logout',
+        kpiTenants: 'Total Tenants',
+        kpiBilled: 'Total Bill Amount',
+        kpiReceived: 'Total Received',
+        kpiUnpaid: 'Unpaid Bills',
+        kpiBalance: 'Outstanding Balance',
+        savedTenantsTitle: 'Saved Tenants & Shops',
+        savedTenantsSub: 'Manage residential rooms, commercial shops, secret keys & billing',
+        filterAll: 'All',
+        filterRes: 'Residential',
+        filterCom: 'Commercial',
+        ledgerTitle: 'Billing & Payment Ledger',
+        ledgerSub: 'Auto-calculates Paid / Paid (Advance) / Remaining / Unpaid status',
+        btnExportAll: 'Export All PDF',
+        btnExportFiltered: 'Export Filtered PDF',
+        thBillDate: 'Bill Date',
+        thUnit: 'Room/Shop',
+        thTenant: 'Tenant Name',
+        thPayable: 'Payable',
+        thRecvDate: 'Received Date',
+        thReceived: 'Received',
+        thBalance: 'Balance',
+        thAdvance: 'Advance',
+        thMethod: 'Method',
+        thUTR: 'UTR/TXN ID',
+        thStatus: 'Status',
+        thAction: 'Action',
+        prevBillsTitle: 'Previous Bills',
+        btnGenerateBill: 'Generate Bill',
+        btnEditBill: 'Edit Bill',
+        btnViewPdf: 'PDF',
+        btnEdit: 'Edit',
+        btnDelete: 'Delete'
+      },
+      hi: {
+        appTitle: 'किरायेदार पोर्टल (Tenant Portal)',
+        appSubtitle: 'किराया, बिजली बिल स्टेटमेंट और लाइव लेजर सिंक',
+        tabLandlord: 'मकान मालिक पोर्टल',
+        tabTenant: 'किरायेदार पोर्टल',
+        lblPhoneEmail: 'फ़ोन नंबर / ईमेल आईडी',
+        lblPassword: 'पासवर्ड',
+        btnForgot: 'पासवर्ड भूल गए?',
+        btnLogin: 'लॉगिन करें',
+        noAccount: 'खाता नहीं है?',
+        btnCreateAcc: 'नया खाता बनाएं',
+        lblName: 'नाम',
+        lblPhone: 'फ़ोन नंबर',
+        lblEmail: 'ईमेल आईडी',
+        lblHouse: 'मकान नंबर',
+        lblCreatePass: 'पासवर्ड बनाएं',
+        lblConfirmPass: 'पासवर्ड की पुष्टि करें',
+        alreadyReg: 'पहले से खाता है?',
+        btnBackLogin: 'लॉगिन पर वापस जाएं',
+        lblTenantMobile: 'किरायेदार का मोबाइल नंबर',
+        lblUnitNo: 'कमरा / दुकान नंबर',
+        lblSecretKey: 'सीक्रेट की (मकान मालिक द्वारा दी गई)',
+        btnTenantLogin: 'किरायेदार पोर्टल में लॉगिन करें',
+        btnEditProfile: 'प्रोफ़ाइल बदलें',
+        btnAddRes: '+ आवासीय (Residential)',
+        btnAddCom: '+ व्यावसायिक (Commercial)',
+        btnLogout: 'लॉगआउट',
+        kpiTenants: 'कुल किरायेदार',
+        kpiBilled: 'कुल बिल राशि',
+        kpiReceived: 'कुल प्राप्त राशि',
+        kpiUnpaid: 'अदत्त (Unpaid) बिल',
+        kpiBalance: 'बकाया राशि',
+        savedTenantsTitle: 'सहेजे गए किरायेदार और दुकानें',
+        savedTenantsSub: 'आवासीय कमरे, दुकानें, सीक्रेट की और बिलिंग प्रबंधित करें',
+        filterAll: 'सभी',
+        filterRes: 'आवासीय',
+        filterCom: 'व्यावसायिक',
+        ledgerTitle: 'बिलिंग और भुगतान लेजर',
+        ledgerSub: 'प्राप्त राशि के अनुसार Paid / Paid (Advance) / Remaining / Unpaid अपने आप तय होता है',
+        btnExportAll: 'सभी PDF डाउनलोड',
+        btnExportFiltered: 'फ़िल्टर PDF डाउनलोड',
+        thBillDate: 'बिल तारीख',
+        thUnit: 'कमरा/दुकान',
+        thTenant: 'किरायेदार नाम',
+        thPayable: 'देय राशि',
+        thRecvDate: 'प्राप्त तारीख',
+        thReceived: 'प्राप्त राशि',
+        thBalance: 'बकाया',
+        thAdvance: 'एडवांस',
+        thMethod: 'माध्यम',
+        thUTR: 'UTR/TXN ID',
+        thStatus: 'स्थिति',
+        thAction: 'क्रियाएं',
+        prevBillsTitle: 'पिछले बिल',
+        btnGenerateBill: 'बिल बनाएं',
+        btnEditBill: 'बिल एडिट',
+        btnViewPdf: 'PDF',
+        btnEdit: 'एडिट',
+        btnDelete: 'हटाएं'
+      }
+    };
+
+    let lang = localStorage.getItem('tp_lang') || 'en';
+    let sfxMuted = localStorage.getItem('tp_sfx_muted') === '1';
+    let isDark = localStorage.getItem('tp_theme') === 'dark';
+
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+
+    function applyLanguage() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang]?.[key]) el.textContent = I18N[lang][key];
+      });
+      document.getElementById('lang-toggle').textContent = lang === 'en' ? 'EN | हिंदी' : 'हिंदी | EN';
+    }
+
+    function toggleLang() {
+      playSfx('click');
+      lang = lang === 'en' ? 'hi' : 'en';
+      localStorage.setItem('tp_lang', lang);
+      applyLanguage();
+      if (session) renderApp();
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      playSfx('click');
+      isDark = !isDark;
+      localStorage.setItem('tp_theme', isDark ? 'dark' : 'light');
+      applyTheme();
+    }
+
+    // ==================== WEB AUDIO SFX ====================
+    let audioCtx = null;
+    function playSfx(type = 'click') {
+      if (sfxMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'pop') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        } else if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'scroll') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.025);
+          gain.gain.setValueAtTime(0.018, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+      } catch (e) {}
+    }
+
+    let lastScrollSfx = 0;
+    function toggleSfx() {
+      sfxMuted = !sfxMuted;
+      localStorage.setItem('tp_sfx_muted', sfxMuted ? '1' : '0');
+      document.getElementById('sfx-toggle').textContent = sfxMuted ? '🔇' : '🔊';
+      if (!sfxMuted) playSfx('click');
+    }
+
+    function addOneMonth(dateStr) {
+      if (!dateStr) return new Date().toISOString().slice(0, 10);
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const targetMonth = d.getMonth() + 1;
+      const next = new Date(d.getFullYear(), targetMonth, d.getDate());
+      if (next.getMonth() !== targetMonth % 12) {
+        next.setDate(0);
+      }
+      const mm = String(next.getMonth() + 1).padStart(2, '0');
+      const dd = String(next.getDate()).padStart(2, '0');
+      return `${next.getFullYear()}-${mm}-${dd}`;
+    }
+
+    // ==================== STORAGE & DEMO DATA ====================
+    const STORAGE_KEY = 'tenant_portal_app_v2';
+
+    // ==================== EMAILJS OTP CONFIG ====================
+    const EMAILJS_PUBLIC_KEY = 'D4KPgill1Yy-vdetl';
+    const EMAILJS_SERVICE_ID = 'service_h8e0ur5';
+    const EMAILJS_SIGNUP_TEMPLATE_ID = 'template_zj8aasf';
+    const EMAILJS_RESET_TEMPLATE_ID = 'template_lylhu86';
+
+    if (window.emailjs) {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+
+    let pendingSignupOtp = null;
+    let pendingSignupData = null;
+    let pendingResetOtp = null;
+    let pendingResetEmail = null;
+
+    function generateSixDigitOtp() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    async function sendEmailOtp(toEmail, otpCode, purposeText, templateId) {
+      if (!window.emailjs) {
+        throw new Error('EmailJS SDK failed to load. Please check internet connection.');
+      }
+      return emailjs.send(EMAILJS_SERVICE_ID, templateId, {
+        email: toEmail,
+        passcode: otpCode,
+        purpose: purposeText
+      });
+    }
+
+    function createDefaultState() {
+      return {
+        landlord: {
+          name: 'Rajesh Sharma',
+          phone: '9876543210',
+          email: 'rajesh.sharma@portal.in',
+          houseNumber: 'H-42, Sector 14',
+          password: 'demo123'
+        },
+        tenants: [
+          {
+            id: 't-res-1',
+            type: 'residential',
+            unitNumber: 'R-101',
+            name: 'Aarav Verma',
+            phone: '9811122233',
+            member: '2 Members',
+            startDate: '2026-12-27',
+            endDate: '2027-01-26',
+            rent: 12000,
+            unitCharge: 8,
+            otherCharge: 500,
+            secretKey: 'RES101',
+            description: '1BHK corner flat with balcony.'
+          },
+          {
+            id: 't-com-1',
+            type: 'commercial',
+            unitNumber: 'S-04',
+            name: 'Gupta Electronics',
+            phone: '9822233344',
+            member: '4 Staff',
+            startDate: '2026-12-27',
+            endDate: '2027-01-26',
+            rent: 24000,
+            unitCharge: 0,
+            otherCharge: 1200,
+            secretKey: 'COM04',
+            description: 'Ground floor retail shop with shutter.'
+          }
+        ],
+        bills: [
+          {
+            id: 'b-101',
+            tenantId: 't-res-1',
+            type: 'residential',
+            unitNumber: 'R-101',
+            tenantName: 'Aarav Verma',
+            phone: '9811122233',
+            member: '2 Members',
+            startDate: '2026-11-27',
+            endDate: '2026-12-26',
+            billDate: '2026-11-27',
+            rent: 12000,
+            unitCharge: 8,
+            otherCharge: 500,
+            prevReading: 1120,
+            currReading: 1265,
+            meterAmount: 1160,
+            prevDue: 0,
+            advancePay: 0,
+            payable: 13660,
+            receivedDate: '2026-11-29',
+            received: 13660,
+            balance: 0,
+            advance: 0,
+            method: 'UPI',
+            utr: 'UPI6382910482',
+            status: 'Paid',
+            meterImage: '',
+            description: 'Previous month cleared on time.'
+          },
+          {
+            id: 'b-102',
+            tenantId: 't-res-1',
+            type: 'residential',
+            unitNumber: 'R-101',
+            tenantName: 'Aarav Verma',
+            phone: '9811122233',
+            member: '2 Members',
+            startDate: '2026-12-27',
+            endDate: '2027-01-26',
+            billDate: '2026-12-27',
+            rent: 12000,
+            unitCharge: 8,
+            otherCharge: 500,
+            prevReading: 1265,
+            currReading: 1420,
+            meterAmount: 1240,
+            prevDue: 0,
+            advancePay: 0,
+            payable: 13740,
+            receivedDate: '2026-12-27',
+            received: 5000,
+            balance: 8740,
+            advance: 0,
+            method: 'UPI/Cash',
+            utr: 'TXN9948120',
+            status: 'Remaining',
+            meterImage: '',
+            description: '1BHK corner flat with balcony.'
+          },
+          {
+            id: 'b-103',
+            tenantId: 't-com-1',
+            type: 'commercial',
+            unitNumber: 'S-04',
+            tenantName: 'Gupta Electronics',
+            phone: '9822233344',
+            member: '4 Staff',
+            startDate: '2026-12-27',
+            endDate: '2027-01-26',
+            billDate: '2026-12-27',
+            rent: 24000,
+            unitCharge: 0,
+            otherCharge: 1200,
+            prevReading: 0,
+            currReading: 0,
+            meterAmount: 2150,
+            prevDue: 0,
+            advancePay: 0,
+            payable: 27350,
+            receivedDate: '',
+            received: 0,
+            balance: 27350,
+            advance: 0,
+            method: 'UPI',
+            utr: '',
+            status: 'Unpaid',
+            meterImage: '',
+            description: 'Ground floor retail shop with shutter.'
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.landlord && Array.isArray(parsed.tenants) && Array.isArray(parsed.bills)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const def = createDefaultState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+      return def;
+    }
+
+    let state = loadState();
+    let session = null;
+    try {
+      session = JSON.parse(sessionStorage.getItem('tenant_portal_session') || 'null');
+    } catch (e) { session = null; }
+    let tenantFilter = 'all';
+    let lastFilteredBills = [...state.bills];
+    let uploadedMeterDataUrl = '';
+    let pendingBillDraft = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function formatINR(val) {
+      return '₹' + (Number(val) || 0).toLocaleString('en-IN');
+    }
+
+    function computeAutoStatus(payable, received) {
+      const p = Number(payable) || 0;
+      const r = Number(received) || 0;
+      if (r <= 0) return { status: 'Unpaid', balance: Math.max(0, p), advance: 0 };
+      if (r < p) return { status: 'Remaining', balance: p - r, advance: 0 };
+      if (r === p) return { status: 'Paid', balance: 0, advance: 0 };
+      return { status: 'Paid (Advance)', balance: 0, advance: r - p };
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-blue-600 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold shadow-xl modal-anim ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // ==================== AUTH LOGIC ====================
+    function switchAuthTab(tab) {
+      playSfx('click');
+      const isLandlord = tab === 'landlord';
+      document.getElementById('seg-thumb').style.transform = isLandlord ? 'translateX(0%)' : 'translateX(100%)';
+      document.getElementById('tab-landlord').classList.toggle('seg-tab-active', isLandlord);
+      document.getElementById('tab-landlord').classList.toggle('seg-tab-inactive', !isLandlord);
+      document.getElementById('tab-tenant').classList.toggle('seg-tab-active', !isLandlord);
+      document.getElementById('tab-tenant').classList.toggle('seg-tab-inactive', isLandlord);
+      document.getElementById('landlord-auth-panel').classList.toggle('hidden', !isLandlord);
+      document.getElementById('tenant-auth-panel').classList.toggle('hidden', isLandlord);
+    }
+
+    function toggleLandlordMode(isRegister) {
+      playSfx('click');
+      document.getElementById('landlord-login-form').classList.toggle('hidden', isRegister);
+      document.getElementById('landlord-register-form').classList.toggle('hidden', !isRegister);
+    }
+
+    function handleLandlordLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const ll = state.landlord;
+      if ((id === ll.phone.toLowerCase() || id === ll.email.toLowerCase()) && pass === ll.password) {
+        playSfx('success');
+        session = { role: 'landlord' };
+        sessionStorage.setItem('tenant_portal_session', JSON.stringify(session));
+        renderApp();
+        showToast(`Welcome back, ${ll.name}`, 'success');
+      } else {
+        showToast('Invalid Phone/Email or Password', 'error');
+      }
+    }
+
+    async function handleLandlordRegister(e) {
+      e.preventDefault();
+      const pass = document.getElementById('reg-pass').value;
+      if (pass.length < 4 || pass.length > 10) {
+        showToast('Password must be 4 to 10 characters', 'error');
+        return;
+      }
+      if (pass !== document.getElementById('reg-confirm').value) {
+        showToast('Passwords do not match', 'error');
+        return;
+      }
+      const signupData = {
+        name: document.getElementById('reg-name').value.trim(),
+        phone: document.getElementById('reg-phone').value.trim(),
+        email: document.getElementById('reg-email').value.trim(),
+        houseNumber: document.getElementById('reg-house').value.trim(),
+        password: pass
+      };
+      if (!signupData.email) {
+        showToast('Please enter a valid Email ID', 'error');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origText = submitBtn ? submitBtn.textContent : 'Create Account';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending OTP...';
+      }
+
+      const otpCode = generateSixDigitOtp();
+      try {
+        await sendEmailOtp(signupData.email, otpCode, 'Tenant Portal', EMAILJS_SIGNUP_TEMPLATE_ID);
+        pendingSignupOtp = otpCode;
+        pendingSignupData = signupData;
+        playSfx('pop');
+        showToast(`6-digit OTP sent to ${signupData.email}`, 'success');
+        openSignupOtpModal(signupData.email);
+      } catch (err) {
+        console.error('EmailJS Signup OTP error:', err);
+        showToast('Failed to send OTP email. Please try again.', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      }
+    }
+
+    function openSignupOtpModal(email) {
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Verify Your Email</h3>
+        <p class="text-xs opacity-70 mb-4">We sent a 6-digit random code to <strong>${escapeHtml(email)}</strong>. Enter it below to complete your account creation.</p>
+        <form onsubmit="verifySignupOtp(event)" class="space-y-3.5">
+          <input id="signup-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="Enter 6-digit OTP"
+            class="w-full px-4 py-2.5 rounded-xl border text-center text-lg font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex justify-between items-center pt-1">
+            <button type="button" onclick="resendSignupOtp()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Resend OTP</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Verify &amp; Create</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    async function resendSignupOtp() {
+      if (!pendingSignupData) return;
+      const newOtp = generateSixDigitOtp();
+      try {
+        await sendEmailOtp(pendingSignupData.email, newOtp, 'Tenant Portal', EMAILJS_SIGNUP_TEMPLATE_ID);
+        pendingSignupOtp = newOtp;
+        playSfx('pop');
+        showToast(`New 6-digit OTP sent to ${pendingSignupData.email}`, 'success');
+      } catch (err) {
+        console.error('EmailJS Resend Signup OTP error:', err);
+        showToast('Failed to resend OTP', 'error');
+      }
+    }
+
+    function verifySignupOtp(e) {
+      e.preventDefault();
+      const entered = (document.getElementById('signup-otp-input')?.value || '').trim();
+      if (!pendingSignupOtp || entered !== pendingSignupOtp) {
+        showToast('Invalid 6-digit OTP. Please try again.', 'error');
+        return;
+      }
+      state.landlord = pendingSignupData;
+      pendingSignupOtp = null;
+      pendingSignupData = null;
+      saveState();
+      playSfx('success');
+      closeModal();
+      session = { role: 'landlord' };
+      sessionStorage.setItem('tenant_portal_session', JSON.stringify(session));
+      renderApp();
+      showToast('Email verified! Landlord account created.', 'success');
+    }
+
+    function openForgotPasswordModal() {
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Reset Password</h3>
+        <p class="text-xs opacity-70 mb-4">Enter your registered email ID to receive a 6-digit password reset code.</p>
+        <form onsubmit="sendForgotPasswordOtp(event)" class="space-y-3.5">
+          <input id="fp-email" type="email" required value="" placeholder="Enter your Email ID"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" id="fp-send-btn" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Send OTP</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function sendForgotPasswordOtp(e) {
+      e.preventDefault();
+      const emailVal = (document.getElementById('fp-email')?.value || '').trim();
+      if (emailVal.toLowerCase() !== state.landlord.email.toLowerCase()) {
+        showToast('Email ID not found for this account.', 'error');
+        return;
+      }
+      const btn = document.getElementById('fp-send-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+      }
+      const otpCode = generateSixDigitOtp();
+      try {
+        await sendEmailOtp(emailVal, otpCode, 'Tenant Portal Password Reset', EMAILJS_RESET_TEMPLATE_ID);
+        pendingResetOtp = otpCode;
+        pendingResetEmail = emailVal;
+        playSfx('pop');
+        showToast(`Reset OTP sent to ${emailVal}`, 'success');
+        openForgotVerifyModal(emailVal);
+      } catch (err) {
+        console.error('EmailJS Forgot Password OTP error:', err);
+        showToast('Failed to send reset OTP email.', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Send OTP';
+        }
+      }
+    }
+
+    function openForgotVerifyModal(emailVal) {
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Verify OTP &amp; Set New Password</h3>
+        <p class="text-xs opacity-70 mb-4">Enter the 6-digit code sent to <strong>${escapeHtml(emailVal)}</strong> along with your new password.</p>
+        <form onsubmit="submitPasswordReset(event)" class="space-y-3.5">
+          <input id="fp-otp" type="text" inputmode="numeric" maxlength="6" required placeholder="6-digit OTP"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-center text-lg font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="fp-pass" type="password" required minlength="4" maxlength="10" placeholder="New password (4-10 chars)"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Verify &amp; Reset</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitPasswordReset(e) {
+      e.preventDefault();
+      const enteredOtp = (document.getElementById('fp-otp')?.value || '').trim();
+      if (!pendingResetOtp || enteredOtp !== pendingResetOtp) {
+        showToast('Invalid 6-digit OTP. Password not changed.', 'error');
+        return;
+      }
+      const newPass = document.getElementById('fp-pass').value;
+      if (newPass.length < 4 || newPass.length > 10) {
+        showToast('Password must be 4 to 10 characters', 'error');
+        return;
+      }
+      state.landlord.password = newPass;
+      pendingResetOtp = null;
+      pendingResetEmail = null;
+      saveState();
+      playSfx('success');
+      closeModal();
+      showToast('OTP verified! Password updated successfully.', 'success');
+    }
+
+    function handleTenantLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('t-login-phone').value.trim();
+      const unit = document.getElementById('t-login-unit').value.trim().toUpperCase();
+      const key = document.getElementById('t-login-key').value.trim().toUpperCase();
+      const tn = state.tenants.find(x =>
+        x.phone.trim() === phone &&
+        x.unitNumber.trim().toUpperCase() === unit &&
+        x.secretKey.trim().toUpperCase() === key
+      );
+      if (!tn) {
+        showToast('Invalid Tenant credentials or Secret Key', 'error');
+        return;
+      }
+      playSfx('success');
+      session = { role: 'tenant', tenantId: tn.id };
+      sessionStorage.setItem('tenant_portal_session', JSON.stringify(session));
+      renderApp();
+    }
+
+    function logout() {
+      playSfx('click');
+      session = null;
+      sessionStorage.removeItem('tenant_portal_session');
+      renderApp();
+    }
+
+    // ==================== RENDER APP ====================
+    function renderApp() {
+      applyLanguage();
+      document.getElementById('auth-view').classList.toggle('hidden', !!session);
+      document.getElementById('landlord-dashboard').classList.toggle('hidden', session?.role !== 'landlord');
+      document.getElementById('tenant-dashboard').classList.toggle('hidden', session?.role !== 'tenant');
+      if (session?.role === 'landlord') renderLandlordDashboard();
+      if (session?.role === 'tenant') renderTenantDashboard();
+    }
+
+    function renderLandlordDashboard() {
+      const ll = state.landlord;
+      document.getElementById('ll-house-badge').textContent = ll.houseNumber;
+      document.getElementById('ll-name').textContent = ll.name;
+      document.getElementById('ll-phone').textContent = `📞 +91 ${ll.phone}`;
+      document.getElementById('ll-email').textContent = `✉️ ${ll.email}`;
+
+      const totalBilled = state.bills.reduce((s, b) => s + (Number(b.payable) || 0), 0);
+      const totalReceived = state.bills.reduce((s, b) => s + (Number(b.received) || 0), 0);
+      const unpaidAmt = state.bills.filter(b => b.status === 'Unpaid').reduce((s, b) => s + (Number(b.balance) || 0), 0);
+      const outstanding = state.bills.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+
+      document.getElementById('kpi-tenants').textContent = state.tenants.length;
+      document.getElementById('kpi-billed').textContent = formatINR(totalBilled);
+      document.getElementById('kpi-received').textContent = formatINR(totalReceived);
+      document.getElementById('kpi-unpaid').textContent = formatINR(unpaidAmt);
+      document.getElementById('kpi-balance').textContent = formatINR(outstanding);
+
+      renderTenants();
+      renderLedger();
+    }
+
+    function setTenantFilter(filter) {
+      playSfx('click');
+      tenantFilter = filter;
+      document.querySelectorAll('.tenant-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = `tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}`;
+      });
+      renderTenants();
+    }
+
+    function renderTenants() {
+      const q = (document.getElementById('tenant-search')?.value || '').trim().toLowerCase();
+      const grid = document.getElementById('tenants-grid');
+      const filtered = state.tenants.filter(tn => {
+        const matchType = tenantFilter === 'all' || tn.type === tenantFilter;
+        const matchQ = !q || tn.unitNumber.toLowerCase().includes(q) || tn.name.toLowerCase().includes(q) || tn.phone.toLowerCase().includes(q);
+        return matchType && matchQ;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm opacity-60">No tenants or shops found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(tn => {
+        const isRes = tn.type === 'residential';
+        const latestBill = getTenantBills(tn.id)[0];
+        return `
+          <div class="rounded-2xl surface-card p-4 sm:p-5 card-lift flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isRes ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-200' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200'}">
+                  ${isRes ? 'Residential' : 'Commercial'}
+                </span>
+                <div class="text-right">
+                  <span class="text-base font-bold block">${escapeHtml(tn.unitNumber)}</span>
+                  <button onclick="openEditTenantModal('${tn.id}')" class="mt-1 px-2 py-0.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 text-[10px] font-semibold apple-btn">
+                    ✏️ Edit Profile
+                  </button>
+                </div>
+              </div>
+              <h3 class="text-base font-bold mt-2">${escapeHtml(tn.name)}</h3>
+              <p class="text-xs opacity-70 mt-0.5">📞 ${escapeHtml(tn.phone)} · ${escapeHtml(tn.member || '1 Member')}</p>
+              <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
+                <span>Rent: <strong>${formatINR(tn.rent)}</strong></span>
+                <button onclick="copyKey('${escapeHtml(tn.secretKey)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 font-mono font-semibold" title="Copy Secret Key">
+                  Key: ${escapeHtml(tn.secretKey)} 📋
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button onclick="openGenerateBillModal('${tn.id}')" class="py-2 px-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-[11px] font-semibold apple-btn">
+                ${t('btnGenerateBill')}
+              </button>
+              <button onclick="${latestBill ? `openEditBillModal('${latestBill.id}')` : `showToast('No bill yet','info')`}" class="py-2 px-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-semibold apple-btn">
+                ${t('btnEditBill')}
+              </button>
+              <button onclick="openQuickResponseModal('${tn.id}', '${latestBill ? latestBill.id : ''}')" class="py-2 px-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold apple-btn">
+                ⚡ Quick
+              </button>
+              <button onclick="deleteTenant('${tn.id}')" class="py-2 px-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-semibold apple-btn">
+                🗑️ ${t('btnDelete')}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyKey(key) {
+      playSfx('click');
+      const ta = document.createElement('textarea');
+      ta.value = key;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`Secret key ${key} copied`, 'success');
+    }
+
+    function deleteTenant(id) {
+      playSfx('click');
+      state.tenants = state.tenants.filter(x => x.id !== id);
+      saveState();
+      renderLandlordDashboard();
+      showToast('Tenant deleted', 'info');
+    }
+
+    // ==================== ADD & EDIT TENANT MODALS ====================
+    function openEditProfileModal() {
+      const ll = state.landlord;
+      openModal(`
+        <h3 class="text-lg font-bold mb-4">${t('btnEditProfile')}</h3>
+        <form onsubmit="saveProfile(event)" class="space-y-3">
+          <input id="ep-name" type="text" required value="${escapeHtml(ll.name)}" placeholder="Name" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+          <div class="grid grid-cols-2 gap-3">
+            <input id="ep-phone" type="tel" required value="${escapeHtml(ll.phone)}" placeholder="Phone" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            <input id="ep-house" type="text" required value="${escapeHtml(ll.houseNumber)}" placeholder="House No." class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+          </div>
+          <input id="ep-email" type="email" required value="${escapeHtml(ll.email)}" placeholder="Email" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      state.landlord.name = document.getElementById('ep-name').value.trim();
+      state.landlord.phone = document.getElementById('ep-phone').value.trim();
+      state.landlord.houseNumber = document.getElementById('ep-house').value.trim();
+      state.landlord.email = document.getElementById('ep-email').value.trim();
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+    }
+
+    function openAddTenantModal(type) {
+      const isRes = type === 'residential';
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">${isRes ? 'Add Residential Tenant' : 'Add Commercial Shop'}</h3>
+        <p class="text-xs opacity-65 mb-4">Base billing cycle auto-advances every month.</p>
+        <form onsubmit="saveTenant(event, '${type}')" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">${isRes ? 'Room Number' : 'Shop Number'}</label>
+              <input id="nt-unit" type="text" required placeholder="${isRes ? 'R-103' : 'S-05'}" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Tenant Name</label>
+              <input id="nt-name" type="text" required placeholder="Full Name" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Phone Number</label>
+              <input id="nt-phone" type="tel" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Member</label>
+              <input id="nt-member" type="text" required placeholder="e.g. 2 Members" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Starting Date</label>
+              <input id="nt-start" type="date" required value="${today}" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Ending Date</label>
+              <input id="nt-end" type="date" required value="${addOneMonth(today)}" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">${isRes ? 'Room Rent (₹)' : 'Shop Rent (₹)'}</label>
+              <input id="nt-rent" type="number" min="0" required placeholder="10000" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Unit Charge (₹/unit)</label>
+              <input id="nt-unit-charge" type="number" step="0.5" min="0" value="${isRes ? 8 : 0}" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Other Charge (₹)</label>
+              <input id="nt-other" type="number" min="0" required value="0" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Secret Key</label>
+              <input id="nt-key" type="text" required minlength="3" maxlength="10" placeholder="KEY103 (3-10 chars)" class="w-full px-3.5 py-2 rounded-xl border text-sm font-mono uppercase" />
+            </div>
+          </div>
+          <details class="rounded-xl border border-slate-300/60 dark:border-slate-700 p-3">
+            <summary class="text-xs font-semibold cursor-pointer">Description (Expandable Box)</summary>
+            <textarea id="nt-desc" rows="2" class="mt-2 w-full px-3 py-2 rounded-xl border text-sm"></textarea>
+          </details>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveTenant(e, type) {
+      e.preventDefault();
+      const secretKey = document.getElementById('nt-key').value.trim().toUpperCase();
+      if (secretKey.length < 3 || secretKey.length > 10) {
+        showToast('Secret Key must be 3 to 10 characters', 'error');
+        return;
+      }
+      state.tenants.unshift({
+        id: 't-' + Date.now(),
+        type,
+        unitNumber: document.getElementById('nt-unit').value.trim().toUpperCase(),
+        name: document.getElementById('nt-name').value.trim(),
+        phone: document.getElementById('nt-phone').value.trim(),
+        member: document.getElementById('nt-member').value.trim(),
+        startDate: document.getElementById('nt-start').value,
+        endDate: document.getElementById('nt-end').value,
+        rent: Number(document.getElementById('nt-rent').value) || 0,
+        unitCharge: Number(document.getElementById('nt-unit-charge').value) || 0,
+        otherCharge: Number(document.getElementById('nt-other').value) || 0,
+        secretKey,
+        description: document.getElementById('nt-desc')?.value.trim() || ''
+      });
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+      showToast('Tenant saved successfully', 'success');
+    }
+
+    function openEditTenantModal(tenantId) {
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      openModal(`
+        <h3 class="text-lg font-bold mb-4">Edit Tenant · ${escapeHtml(tn.unitNumber)}</h3>
+        <form onsubmit="updateTenant(event, '${tn.id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Room/Shop No.</label><input id="et-unit" type="text" required value="${escapeHtml(tn.unitNumber)}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Tenant Name</label><input id="et-name" type="text" required value="${escapeHtml(tn.name)}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Phone</label><input id="et-phone" type="tel" required value="${escapeHtml(tn.phone)}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Member</label><input id="et-member" type="text" required value="${escapeHtml(tn.member || '')}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Starting Date</label><input id="et-start" type="date" required value="${tn.startDate}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Ending Date</label><input id="et-end" type="date" required value="${tn.endDate}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Rent (₹)</label><input id="et-rent" type="number" min="0" required value="${tn.rent}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Unit Charge (₹/u)</label><input id="et-unit-charge" type="number" step="0.5" min="0" value="${tn.unitCharge || 0}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Other Charge (₹)</label><input id="et-other" type="number" min="0" required value="${tn.otherCharge || 0}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Secret Key</label><input id="et-key" type="text" required minlength="3" maxlength="10" value="${escapeHtml(tn.secretKey)}" placeholder="3-10 chars" class="w-full px-3 py-2 rounded-xl border text-sm font-mono uppercase" /></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold opacity-75 mb-1">Description</label>
+            <textarea id="et-desc" rows="2" class="w-full px-3 py-2 rounded-xl border text-sm">${escapeHtml(tn.description || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Update Tenant</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function updateTenant(e, tenantId) {
+      e.preventDefault();
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      const secretKey = document.getElementById('et-key').value.trim().toUpperCase();
+      if (secretKey.length < 3 || secretKey.length > 10) {
+        showToast('Secret Key must be 3 to 10 characters', 'error');
+        return;
+      }
+      tn.unitNumber = document.getElementById('et-unit').value.trim().toUpperCase();
+      tn.name = document.getElementById('et-name').value.trim();
+      tn.phone = document.getElementById('et-phone').value.trim();
+      tn.member = document.getElementById('et-member').value.trim();
+      tn.startDate = document.getElementById('et-start').value;
+      tn.endDate = document.getElementById('et-end').value;
+      tn.rent = Number(document.getElementById('et-rent').value) || 0;
+      tn.unitCharge = Number(document.getElementById('et-unit-charge').value) || 0;
+      tn.otherCharge = Number(document.getElementById('et-other').value) || 0;
+      tn.secretKey = secretKey;
+      tn.description = document.getElementById('et-desc').value.trim();
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+      showToast('Tenant updated', 'success');
+    }
+
+    // ==================== GENERATE BILL (AUTO-CYCLE + NO SAMPLE IMAGE) ====================
+    function openGenerateBillModal(tenantId) {
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      uploadedMeterDataUrl = '';
+      const isRes = tn.type === 'residential';
+      const lastBill = getTenantBills(tn.id)[0];
+
+      // Auto-advance monthly billing dates
+      const startDate = lastBill ? addOneMonth(lastBill.startDate) : tn.startDate;
+      const endDate = lastBill ? addOneMonth(lastBill.endDate) : tn.endDate;
+      const defaultPrevReading = (isRes && lastBill && lastBill.currReading !== undefined) ? lastBill.currReading : '';
+
+      // Auto-carry forward Remaining/Unpaid Balance or Advance Pay from last bill in Ledger
+      let defaultPrevDue = 0;
+      let defaultAdvPay = 0;
+      let carryNote = '';
+      if (lastBill) {
+        const lastDiff = (Number(lastBill.payable) || 0) - (Number(lastBill.received) || 0);
+        if (lastDiff > 0) {
+          defaultPrevDue = lastDiff;
+          defaultAdvPay = 0;
+          carryNote = `Auto-carried ${formatINR(defaultPrevDue)} remaining/unpaid from bill dated ${lastBill.billDate}`;
+        } else if (lastDiff < 0) {
+          defaultPrevDue = 0;
+          defaultAdvPay = Math.abs(lastDiff);
+          carryNote = `Auto-carried ${formatINR(defaultAdvPay)} extra advance from bill dated ${lastBill.billDate}`;
+        } else {
+          defaultPrevDue = 0;
+          defaultAdvPay = 0;
+          carryNote = `Last bill (${lastBill.billDate}) was fully paid`;
+        }
+      }
+      const today = new Date().toISOString().slice(0, 10);
+
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Generate Bill · ${escapeHtml(tn.unitNumber)}</h3>
+        <p class="text-xs opacity-65 mb-4">${escapeHtml(tn.name)} · Auto Cycle: <strong>${startDate}</strong> → <strong>${endDate}</strong></p>
+        <form onsubmit="prepareBillPreview(event, '${tn.id}', '${startDate}', '${endDate}')" class="space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 surface-card p-3 rounded-2xl text-xs">
+            <div><span class="opacity-60 block">Rent</span><strong>${formatINR(tn.rent)}</strong></div>
+            ${isRes ? `<div><span class="opacity-60 block">Unit Charge</span><strong>₹${tn.unitCharge}/u</strong></div>` : ''}
+            <div><span class="opacity-60 block">Other</span><strong>${formatINR(tn.otherCharge)}</strong></div>
+            <div><span class="opacity-60 block">Cycle</span><strong>${startDate.slice(5)}→${endDate.slice(5)}</strong></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold opacity-75 mb-1">Bill Date</label>
+            <input id="gb-date" type="date" required value="${today}" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+          </div>
+
+          ${isRes ? `
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold opacity-75 mb-1">Current Reading</label>
+                <input id="gb-curr-read" type="number" min="0" required placeholder="Enter current reading" oninput="recalcBill('${tn.id}')" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold opacity-75 mb-1">Previous Reading (Auto)</label>
+                <input id="gb-prev-read" type="number" min="0" required value="${defaultPrevReading}" placeholder="Enter previous reading" oninput="recalcBill('${tn.id}')" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+              </div>
+            </div>
+          ` : `
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Main Meter Amount (₹)</label>
+              <input id="gb-main-meter" type="number" min="0" required value="0" oninput="recalcBill('${tn.id}')" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          `}
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Previous Due (₹)</label>
+              <input id="gb-prev-due" type="number" min="0" required value="${defaultPrevDue}" oninput="recalcBill('${tn.id}')" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold opacity-75 mb-1">Advance Pay (₹)</label>
+              <input id="gb-adv" type="number" min="0" required value="${defaultAdvPay}" oninput="recalcBill('${tn.id}')" class="w-full px-3.5 py-2 rounded-xl border text-sm" />
+            </div>
+          </div>
+          ${carryNote ? `<div class="text-[11px] font-medium px-3 py-1.5 rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">ℹ️ ${escapeHtml(carryNote)}</div>` : ''}
+
+          <div id="gb-calc-box" class="calc-box rounded-2xl p-4 text-xs space-y-1 font-mono"></div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold opacity-75">Upload Meter Image (Optional)</label>
+            <input id="gb-file" type="file" accept="image/*" onchange="handleMeterUpload(event)" class="w-full text-xs" />
+            <div id="gb-preview-wrap" class="hidden">
+              <img id="gb-preview" src="" alt="Meter preview" class="max-h-40 w-full object-contain rounded-xl border border-slate-300/60" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Preview Bill</button>
+          </div>
+        </form>
+      `);
+      recalcBill(tn.id);
+    }
+
+    function handleMeterUpload(e) {
+      const file = e.target.files?.[0];
+      const wrap = document.getElementById('gb-preview-wrap');
+      const img = document.getElementById('gb-preview');
+      if (!file) {
+        uploadedMeterDataUrl = '';
+        wrap?.classList.add('hidden');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedMeterDataUrl = reader.result;
+        if (img) img.src = reader.result;
+        wrap?.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function recalcBill(tenantId) {
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      const isRes = tn.type === 'residential';
+      const prevDue = Number(document.getElementById('gb-prev-due')?.value) || 0;
+      const adv = Number(document.getElementById('gb-adv')?.value) || 0;
+
+      let units = 0, meterAmt = 0;
+      if (isRes) {
+        const currR = Number(document.getElementById('gb-curr-read')?.value) || 0;
+        const prevR = Number(document.getElementById('gb-prev-read')?.value) || 0;
+        units = Math.max(0, currR - prevR);
+        meterAmt = units * (Number(tn.unitCharge) || 0);
+      } else {
+        meterAmt = Number(document.getElementById('gb-main-meter')?.value) || 0;
+      }
+      const payable = (Number(tn.rent) || 0) + meterAmt + (Number(tn.otherCharge) || 0) + prevDue - adv;
+      const box = document.getElementById('gb-calc-box');
+      if (!box) return;
+      box.innerHTML = isRes
+        ? `<div>Units: (${document.getElementById('gb-curr-read')?.value || 0} - ${document.getElementById('gb-prev-read')?.value || 0}) = ${units} × ₹${tn.unitCharge} = ₹${meterAmt}</div>
+           <div class="font-bold text-sm pt-1" style="color: var(--calc-accent)">Payable: ₹${tn.rent} + ₹${meterAmt} + ₹${tn.otherCharge} + ₹${prevDue} - ₹${adv} = ₹${payable}</div>`
+        : `<div>Main Meter Amount: ₹${meterAmt}</div>
+           <div class="font-bold text-sm pt-1" style="color: var(--calc-accent)">Payable: ₹${tn.rent} + ₹${meterAmt} + ₹${tn.otherCharge} + ₹${prevDue} - ₹${adv} = ₹${payable}</div>`;
+    }
+
+    function prepareBillPreview(e, tenantId, startDate, endDate) {
+      e.preventDefault();
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      const isRes = tn.type === 'residential';
+      const billDate = document.getElementById('gb-date').value;
+      const prevDue = Number(document.getElementById('gb-prev-due').value) || 0;
+      const advancePay = Number(document.getElementById('gb-adv').value) || 0;
+
+      let prevReading = 0, currReading = 0, meterAmount = 0;
+      if (isRes) {
+        currReading = Number(document.getElementById('gb-curr-read').value) || 0;
+        prevReading = Number(document.getElementById('gb-prev-read').value) || 0;
+        meterAmount = Math.max(0, currReading - prevReading) * (Number(tn.unitCharge) || 0);
+      } else {
+        meterAmount = Number(document.getElementById('gb-main-meter').value) || 0;
+      }
+
+      const payable = (Number(tn.rent) || 0) + meterAmount + (Number(tn.otherCharge) || 0) + prevDue - advancePay;
+      pendingBillDraft = {
+        id: 'b-' + Date.now(),
+        tenantId: tn.id,
+        type: tn.type,
+        unitNumber: tn.unitNumber,
+        tenantName: tn.name,
+        phone: tn.phone,
+        member: tn.member || '1 Member',
+        startDate,
+        endDate,
+        billDate,
+        rent: tn.rent,
+        unitCharge: tn.unitCharge,
+        otherCharge: tn.otherCharge,
+        prevReading,
+        currReading,
+        meterAmount,
+        prevDue,
+        advancePay,
+        payable,
+        receivedDate: '',
+        received: 0,
+        balance: payable,
+        advance: advancePay,
+        method: 'UPI',
+        utr: '',
+        status: 'Unpaid',
+        meterImage: uploadedMeterDataUrl || '',
+        description: tn.description || ''
+      };
+      openStatementModal(null, pendingBillDraft, true);
+    }
+
+    function savePendingBill() {
+      if (!pendingBillDraft) return;
+      state.bills.unshift(pendingBillDraft);
+      pendingBillDraft = null;
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+      showToast('Bill saved & synced!', 'success');
+    }
+
+    // ==================== EDIT GENERATED BILL ====================
+    function openEditBillModal(billId) {
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      const isRes = b.type === 'residential';
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Edit Bill · ${escapeHtml(b.unitNumber)}</h3>
+        <p class="text-xs opacity-65 mb-4">${escapeHtml(b.tenantName)} · Auto recalculates &amp; syncs</p>
+        <form onsubmit="saveEditedBill(event, '${b.id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Room/Shop Rent (₹)</label><input id="eb-rent" type="number" min="0" required value="${b.rent}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Other Charge (₹)</label><input id="eb-other" type="number" min="0" required value="${b.otherCharge}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Bill Date</label><input id="eb-date" type="date" required value="${b.billDate}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            ${isRes ? `<div><label class="block text-xs font-semibold opacity-75 mb-1">Unit Charge (₹/u)</label><input id="eb-uc" type="number" step="0.5" min="0" required value="${b.unitCharge}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>` : `<div><label class="block text-xs font-semibold opacity-75 mb-1">Main Meter (₹)</label><input id="eb-meter" type="number" min="0" required value="${b.meterAmount}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>`}
+          </div>
+          ${isRes ? `
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold opacity-75 mb-1">Current Reading</label><input id="eb-curr" type="number" min="0" required value="${b.currReading}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+              <div><label class="block text-xs font-semibold opacity-75 mb-1">Previous Reading</label><input id="eb-prev" type="number" min="0" required value="${b.prevReading}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Previous Due (₹)</label><input id="eb-due" type="number" min="0" required value="${b.prevDue}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Advance Pay (₹)</label><input id="eb-adv" type="number" min="0" required value="${b.advancePay}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold">Update Bill</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveEditedBill(e, billId) {
+      e.preventDefault();
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      b.rent = Number(document.getElementById('eb-rent').value) || 0;
+      b.otherCharge = Number(document.getElementById('eb-other').value) || 0;
+      b.billDate = document.getElementById('eb-date').value;
+      b.prevDue = Number(document.getElementById('eb-due').value) || 0;
+      b.advancePay = Number(document.getElementById('eb-adv').value) || 0;
+      if (b.type === 'residential') {
+        b.unitCharge = Number(document.getElementById('eb-uc').value) || 0;
+        b.currReading = Number(document.getElementById('eb-curr').value) || 0;
+        b.prevReading = Number(document.getElementById('eb-prev').value) || 0;
+        b.meterAmount = Math.max(0, b.currReading - b.prevReading) * b.unitCharge;
+      } else {
+        b.meterAmount = Number(document.getElementById('eb-meter').value) || 0;
+      }
+      b.payable = b.rent + b.meterAmount + b.otherCharge + b.prevDue - b.advancePay;
+      const calc = computeAutoStatus(b.payable, b.received);
+      b.status = calc.status;
+      b.balance = calc.balance;
+      b.advance = calc.advance;
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+      showToast('Bill updated & synced', 'success');
+    }
+
+    // ==================== LEDGER & SMART AUTO-STATUS ====================
+    function getBillMonthLabel(dateStr) {
+      if (!dateStr) return '—';
+      const [y, m] = dateStr.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const idx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
+      return `${months[idx]} ${y}`;
+    }
+
+    function populateLedgerYears() {
+      const sel = document.getElementById('ledger-year');
+      if (!sel) return;
+      const curVal = sel.value;
+      const years = [...new Set(state.bills.map(b => (b.billDate || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+      sel.innerHTML = `<option value="">All Years</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (years.includes(curVal)) sel.value = curVal;
+    }
+
+    function renderLedger() {
+      populateLedgerYears();
+      const q = (document.getElementById('ledger-search')?.value || '').trim().toLowerCase();
+      const yFilter = document.getElementById('ledger-year')?.value || '';
+      const mFilter = document.getElementById('ledger-month')?.value || '';
+      const dFilter = document.getElementById('ledger-date')?.value || '';
+      const tbody = document.getElementById('ledger-tbody');
+      const filtered = state.bills.filter(b => {
+        const bDate = b.billDate || '';
+        const matchQ = !q || b.unitNumber.toLowerCase().includes(q) || b.tenantName.toLowerCase().includes(q) ||
+          (b.utr || '').toLowerCase().includes(q) || (b.status || '').toLowerCase().includes(q);
+        const matchY = !yFilter || bDate.startsWith(yFilter + '-');
+        const matchM = !mFilter || bDate.slice(5, 7) === mFilter;
+        const matchD = !dFilter || bDate === dFilter;
+        return matchQ && matchY && matchM && matchD;
+      });
+      lastFilteredBills = filtered;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center opacity-60">No ledger entries found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => `
+        <tr class="hover:bg-slate-500/5">
+          <td class="py-3 px-3.5 whitespace-nowrap">${b.billDate}</td>
+          <td class="py-3 px-3.5 whitespace-nowrap font-medium text-blue-600 dark:text-blue-400">${getBillMonthLabel(b.billDate)}</td>
+          <td class="py-3 px-3.5 font-semibold">${escapeHtml(b.unitNumber)}</td>
+          <td class="py-3 px-3.5">${escapeHtml(b.tenantName)}</td>
+          <td class="py-3 px-3.5 text-right font-semibold">${formatINR(b.payable)}</td>
+          <td class="py-3 px-3.5 whitespace-nowrap">${b.receivedDate || '—'}</td>
+          <td class="py-3 px-3.5 text-right text-emerald-600 dark:text-emerald-400 font-medium">${formatINR(b.received)}</td>
+          <td class="py-3 px-3.5 text-right text-amber-600 dark:text-amber-400 font-semibold">${formatINR(b.balance)}</td>
+          <td class="py-3 px-3.5 text-right text-indigo-600 dark:text-indigo-400 font-medium">${formatINR(b.advance)}</td>
+          <td class="py-3 px-3.5 whitespace-nowrap">${escapeHtml(b.method || 'UPI')}</td>
+          <td class="py-3 px-3.5 font-mono text-xs">${escapeHtml(b.utr || '—')}</td>
+          <td class="py-3 px-3.5">${statusBadge(b.status)}</td>
+          <td class="py-3 px-3.5 whitespace-nowrap text-center">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openStatementModal('${b.id}')" class="px-2 py-1 rounded-lg bg-slate-500/15 hover:bg-slate-500/25 text-[11px] font-semibold">View</button>
+              <button onclick="openPayEditModal('${b.id}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">Pay</button>
+              <button onclick="openEditBillModal('${b.id}')" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">Edit</button>
+              <button onclick="downloadLedgerReceiptPDF('${b.id}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 text-[11px] font-semibold">Receipt PDF</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Paid': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
+        'Paid (Advance)': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200',
+        'Remaining': 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
+        'Unpaid': 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
+      };
+      return `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${map[status] || 'bg-slate-200 text-slate-800'}">${escapeHtml(status || 'Unpaid')}</span>`;
+    }
+
+    function openPayEditModal(billId) {
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      const methods = ['UPI', 'Cash', 'Bank Transfer', 'UPI/Bank', 'UPI/Cash', 'Cash/Bank'];
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">Record Payment · ${escapeHtml(b.unitNumber)}</h3>
+        <p class="text-xs opacity-65 mb-4">Payable: <strong>${formatINR(b.payable)}</strong> · Status updates automatically</p>
+        <form onsubmit="savePayEdit(event, '${b.id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Received Date</label><input id="pe-date" type="date" value="${b.receivedDate || today}" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Received Amount (₹)</label><input id="pe-recv" type="number" min="0" required value="${b.received || 0}" oninput="previewAutoStatus(${b.payable})" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          </div>
+          <div id="pe-auto-status" class="calc-box rounded-xl px-3.5 py-2 text-xs font-semibold"></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">Method</label>
+              <select id="pe-method" class="w-full px-3 py-2 rounded-xl border text-sm">
+                ${methods.map(m => `<option value="${m}" ${b.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold opacity-75 mb-1">UTR / TXN ID</label><input id="pe-utr" type="text" value="${escapeHtml(b.utr || '')}" class="w-full px-3 py-2 rounded-xl border text-sm font-mono" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Save &amp; Sync</button>
+          </div>
+        </form>
+      `);
+      previewAutoStatus(b.payable);
+    }
+
+    function previewAutoStatus(payable) {
+      const r = Number(document.getElementById('pe-recv')?.value) || 0;
+      const calc = computeAutoStatus(payable, r);
+      const box = document.getElementById('pe-auto-status');
+      if (box) box.innerHTML = `Auto Status: ${statusBadge(calc.status)} · Balance: <strong>${formatINR(calc.balance)}</strong> · Advance: <strong>${formatINR(calc.advance)}</strong>`;
+    }
+
+    function savePayEdit(e, billId) {
+      e.preventDefault();
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      b.receivedDate = document.getElementById('pe-date').value;
+      b.received = Number(document.getElementById('pe-recv').value) || 0;
+      b.method = document.getElementById('pe-method').value;
+      b.utr = document.getElementById('pe-utr').value.trim();
+      const calc = computeAutoStatus(b.payable, b.received);
+      b.status = calc.status;
+      b.balance = calc.balance;
+      b.advance = calc.advance;
+      saveState();
+      playSfx('success');
+      closeModal();
+      renderLandlordDashboard();
+      showToast(`Status updated to ${b.status}`, 'success');
+    }
+
+    // ==================== TENANT PORTAL DASHBOARD ====================
+    function getTenantBills(tenantId) {
+      return state.bills.filter(b => b.tenantId === tenantId).sort((a, b) => (b.billDate || '').localeCompare(a.billDate || ''));
+    }
+
+    function renderTenantDashboard() {
+      const tn = state.tenants.find(x => x.id === session?.tenantId);
+      if (!tn) { logout(); return; }
+      document.getElementById('td-type-badge').textContent = tn.type === 'residential' ? 'Residential' : 'Commercial';
+      document.getElementById('td-name').textContent = tn.name;
+      document.getElementById('td-unit').textContent = tn.unitNumber;
+      document.getElementById('td-phone').textContent = tn.phone;
+
+      const bills = getTenantBills(tn.id);
+      const current = bills[0];
+      const previous = bills.slice(1);
+      const curCard = document.getElementById('td-current-bill-card');
+
+      if (!current) {
+        curCard.innerHTML = `<p class="text-sm opacity-65">No current bill generated yet.</p>`;
+      } else {
+        curCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-lg font-bold">Current Bill</h2><p class="text-xs opacity-65">Bill Date: ${current.billDate}</p></div>
+            ${statusBadge(current.status)}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 surface-card rounded-2xl p-4">
+            <div><span class="text-xs opacity-60 block">Payable (देय राशि)</span><strong class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400">${formatINR(current.payable)}</strong></div>
+            <div><span class="text-xs opacity-60 block">Received (प्राप्त राशि)</span><strong class="text-lg text-emerald-600 dark:text-emerald-400">${formatINR(current.received)}</strong></div>
+            <div><span class="text-xs opacity-60 block">Balance Due (बकाया)</span><strong class="text-lg text-amber-600 dark:text-amber-400">${formatINR(current.balance)}</strong></div>
+            <div><span class="text-xs opacity-60 block">Payment Method (माध्यम)</span><strong class="text-sm font-bold text-blue-600 dark:text-blue-400">${escapeHtml(current.method || 'Not Paid')}</strong></div>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="openStatementModal('${current.id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-sm font-semibold apple-btn">Details</button>
+            <button onclick="downloadBillPDF('${current.id}')" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold apple-btn">Download PDF</button>
+          </div>
+        `;
+      }
+
+      document.getElementById('td-prev-count').textContent = `${previous.length} ${previous.length === 1 ? 'bill' : 'bills'}`;
+      document.getElementById('td-previous-bills').innerHTML = !previous.length
+        ? `<p class="text-sm opacity-65">No previous bills yet.</p>`
+        : previous.map(b => `
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl surface-card">
+            <div>
+              <div class="flex items-center gap-2"><span class="font-semibold text-sm">Bill Date: ${b.billDate}</span>${statusBadge(b.status)}</div>
+              <p class="text-xs opacity-65 mt-1">Payable: ${formatINR(b.payable)} · Received: ${formatINR(b.received)} · Balance: ${formatINR(b.balance)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openStatementModal('${b.id}')" class="px-3 py-1.5 rounded-xl bg-slate-500/15 text-xs font-semibold">Details</button>
+              <button onclick="downloadBillPDF('${b.id}')" class="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300 text-xs font-semibold">PDF</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    // ==================== STATEMENT VIEW & REAL PDF DOWNLOAD (html2pdf.js) ====================
+    function buildStatementHTML(b) {
+      const ll = state.landlord;
+      const isRes = b.type === 'residential';
+      const unitsConsumed = isRes ? Math.max(0, (Number(b.currReading) || 0) - (Number(b.prevReading) || 0)) : 0;
+
+      const badgeStyleMap = {
+        'Paid': 'background:#dcfce7;color:#166534;',
+        'Paid (Advance)': 'background:#e0e7ff;color:#3730a3;',
+        'Remaining': 'background:#fef3c7;color:#92400e;',
+        'Unpaid': 'background:#ffe4e6;color:#9f1239;'
+      };
+      const badgeStyle = badgeStyleMap[b.status] || 'background:#e2e8f0;color:#1e293b;';
+
+      const calcSteps = isRes
+        ? [
+            `Step 1 (Units / यूनिट): ${b.currReading} - ${b.prevReading} = ${unitsConsumed} units`,
+            `Step 2 (Electricity / बिजली): ${unitsConsumed} × ₹${b.unitCharge} = ₹${b.meterAmount}`,
+            `Step 3 (Subtotal / कुल जोड़): Rent ₹${b.rent} + Meter ₹${b.meterAmount} + Other ₹${b.otherCharge} + Prev Due ₹${b.prevDue}`,
+            `Step 4 (Final Payable / अंतिम देय): − Advance ₹${b.advancePay} = ₹${b.payable}`
+          ]
+        : [
+            `Step 1 (Main Meter / मुख्य मीटर): ₹${b.meterAmount}`,
+            `Step 2 (Subtotal / कुल जोड़): Rent ₹${b.rent} + Meter ₹${b.meterAmount} + Other ₹${b.otherCharge} + Prev Due ₹${b.prevDue}`,
+            `Step 3 (Final Payable / अंतिम देय): − Advance ₹${b.advancePay} = ₹${b.payable}`
+          ];
+
+      const notesLines = (b.description || '')
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      return `
+        <div style="background:#ffffff;color:#111827;font-family:Inter,Arial,sans-serif;padding:24px;border:1px solid #e2e8f0;border-radius:16px;line-height:1.45;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:14px;margin-bottom:16px;page-break-inside:avoid;">
+            <div>
+              <h2 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">Rent &amp; Utility Statement / किराया और बिजली बिल</h2>
+              <p style="margin:4px 0 0;font-size:12px;color:#475569;">
+                House (मकान): <strong>${escapeHtml(ll.houseNumber)}</strong> · Landlord (मकान मालिक): <strong>${escapeHtml(ll.name)}</strong><br/>
+                Phone (फ़ोन): ${escapeHtml(ll.phone)}
+              </p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:18px;font-weight:700;color:#2563eb;">${escapeHtml(b.unitNumber)}</div>
+              <span style="display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;${badgeStyle}">${escapeHtml(b.status || 'Unpaid')}</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px;background:#f8fafc;padding:12px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:16px;page-break-inside:avoid;">
+            <div><span style="color:#64748b;display:block;font-size:11px;">Billing Period (बिल अवधि)</span><strong>${b.startDate} to ${b.endDate}</strong></div>
+            <div><span style="color:#64748b;display:block;font-size:11px;">Bill Date (बिल तारीख)</span><strong>${b.billDate}</strong></div>
+            <div><span style="color:#64748b;display:block;font-size:11px;">Property Type (प्रकार)</span><strong>${isRes ? 'Residential (आवासीय)' : 'Commercial (व्यावसायिक)'}</strong></div>
+            <div><span style="color:#64748b;display:block;font-size:11px;">Tenant Name (किरायेदार नाम)</span><strong>${escapeHtml(b.tenantName)}</strong></div>
+            <div><span style="color:#64748b;display:block;font-size:11px;">Member (सदस्य)</span><strong>${escapeHtml(b.member || '1 Member')}</strong></div>
+            <div><span style="color:#64748b;display:block;font-size:11px;">Phone Number (फ़ोन नंबर)</span><strong>${escapeHtml(b.phone)}</strong></div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;page-break-inside:avoid;">
+            <thead>
+              <tr style="background:#f1f5f9;border-bottom:2px solid #cbd5e1;">
+                <th style="text-align:left;padding:8px 12px;color:#334155;">Description (विवरण)</th>
+                <th style="text-align:right;padding:8px 12px;color:#334155;">Amount (राशि)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px 12px;">Monthly Rent (मासिक किराया)</td><td style="text-align:right;padding:8px 12px;font-weight:600;">${formatINR(b.rent)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px 12px;">${isRes ? `Electricity / बिजली (${b.currReading} - ${b.prevReading} = ${unitsConsumed} units × ₹${b.unitCharge})` : 'Main Meter Electricity Amount (मुख्य मीटर बिजली राशि)'}</td>
+                <td style="text-align:right;padding:8px 12px;font-weight:600;">${formatINR(b.meterAmount)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px 12px;">Other Charges (अन्य शुल्क)</td><td style="text-align:right;padding:8px 12px;font-weight:600;">${formatINR(b.otherCharge)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px 12px;">Previous Due (पिछला बकाया)</td><td style="text-align:right;padding:8px 12px;font-weight:600;">${formatINR(b.prevDue)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px 12px;">Less: Advance Pay (एडवांस घटाएं)</td><td style="text-align:right;padding:8px 12px;font-weight:600;color:#059669;">-${formatINR(b.advancePay)}</td></tr>
+              <tr style="background:#059669;color:#ffffff;font-weight:700;font-size:15px;">
+                <td style="padding:11px 12px;">Total Amount Payable (कुल देय राशि)</td>
+                <td style="text-align:right;padding:11px 12px;">${formatINR(b.payable)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;background:#f8fafc;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:14px;page-break-inside:avoid;">
+            <div><span style="color:#64748b;display:block;">Received (प्राप्त राशि)</span><strong style="color:#059669;">${formatINR(b.received)}</strong></div>
+            <div><span style="color:#64748b;display:block;">Balance Due (बकाया)</span><strong style="color:#d97706;">${formatINR(b.balance)}</strong></div>
+            <div><span style="color:#64748b;display:block;">Advance Extra (एडवांस)</span><strong style="color:#4f46e5;">${formatINR(b.advance)}</strong></div>
+            <div><span style="color:#64748b;display:block;">Method / UTR (माध्यम)</span><strong>${escapeHtml(b.method || 'UPI')} ${b.utr ? '· ' + escapeHtml(b.utr) : ''}</strong></div>
+          </div>
+
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;font-size:12px;color:#1e3a8a;margin-bottom:12px;page-break-inside:avoid;">
+            <strong style="display:block;margin-bottom:6px;">Calculation Breakdown (गणना विवरण)</strong>
+            <div style="font-family:'Courier New',Courier,monospace;line-height:1.65;">
+              ${calcSteps.map(step => `<div>• ${escapeHtml(step)}</div>`).join('')}
+            </div>
+          </div>
+
+          ${b.meterImage ? `<div style="margin-bottom:12px;page-break-inside:avoid;"><span style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:6px;">Uploaded Meter Image (मीटर फोटो)</span><img src="${b.meterImage}" alt="Meter snapshot" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid #cbd5e1;object-fit:contain;" /></div>` : ''}
+          ${notesLines.length ? `
+            <div style="font-size:12px;color:#334155;padding:10px 12px;border-top:1px dashed #cbd5e1;background:#f8fafc;border-radius:8px;page-break-inside:avoid;">
+              <strong style="display:block;margin-bottom:4px;">Notes (नोट्स):</strong>
+              <ul style="margin:0;padding-left:18px;list-style-type:disc;line-height:1.6;">
+                ${notesLines.map(line => `<li>${escapeHtml(line.replace(/^[-•*]\s*/, ''))}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openStatementModal(billId, draftObj = null, isPreview = false) {
+      const b = draftObj || state.bills.find(x => x.id === billId);
+      if (!b) return;
+      const safeName = `${b.unitNumber}_${b.tenantName}_${b.billDate}`.replace(/\s+/g, '_');
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold">${isPreview ? 'Bill Preview' : 'Statement Details'}</h3>
+          <span class="text-[11px] font-mono opacity-65">${safeName}.pdf</span>
+        </div>
+        ${buildStatementHTML(b)}
+        <div class="flex flex-wrap justify-end gap-2 pt-4">
+          ${isPreview ? `
+            <button type="button" onclick="cancelBillPreview()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Cancel</button>
+            <button type="button" onclick="downloadDraftPDF()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Download PDF</button>
+            <button type="button" onclick="savePendingBill()" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Save</button>
+          ` : `
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Close</button>
+            <button type="button" onclick="downloadBillPDF('${b.id}')" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Download PDF</button>
+          `}
+        </div>
+      `);
+    }
+
+    function cancelBillPreview() {
+      pendingBillDraft = null;
+      closeModal();
+    }
+
+    function downloadDraftPDF() {
+      if (pendingBillDraft) generateRealPDF(buildStatementHTML(pendingBillDraft), `${pendingBillDraft.unitNumber}_${pendingBillDraft.tenantName}_${pendingBillDraft.billDate}`);
+    }
+
+    function downloadBillPDF(billId) {
+      const b = state.bills.find(x => x.id === billId);
+      if (b) generateRealPDF(buildStatementHTML(b), `${b.unitNumber}_${b.tenantName}_${b.billDate}`);
+    }
+
+    function downloadLedgerReceiptPDF(billId) {
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      const ll = state.landlord;
+      const safeName = `${b.tenantName}_Receipt_${b.billDate}`.replace(/\s+/g, '_');
+      const receiptHtml = `
+        <div style="background:#ffffff;color:#111827;font-family:Inter,Arial,sans-serif;padding:24px;border:1px solid #e2e8f0;border-radius:16px;line-height:1.5;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #059669;padding-bottom:12px;margin-bottom:16px;">
+            <div>
+              <h2 style="margin:0;font-size:20px;font-weight:700;color:#065f46;">Payment Receipt / भुगतान रसीद</h2>
+              <p style="margin:4px 0 0;font-size:12px;color:#475569;">
+                House: <strong>${escapeHtml(ll.houseNumber)}</strong> · Landlord: <strong>${escapeHtml(ll.name)}</strong> · Phone: ${escapeHtml(ll.phone)}
+              </p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(b.unitNumber)}</div>
+              <div style="font-size:11px;color:#64748b;">Bill Date: ${b.billDate}</div>
+            </div>
+          </div>
+          <div style="margin-bottom:14px;font-size:13px;">
+            <strong>Tenant Name:</strong> ${escapeHtml(b.tenantName)} &nbsp;|&nbsp;
+            <strong>Phone:</strong> ${escapeHtml(b.phone)} &nbsp;|&nbsp;
+            <strong>Received Date:</strong> ${b.receivedDate || '—'}
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;">
+            <tbody>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:9px 12px;font-weight:600;">Payable (देय राशि)</td><td style="padding:9px 12px;text-align:right;font-weight:700;">${formatINR(b.payable)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:9px 12px;font-weight:600;">Received (प्राप्त राशि)</td><td style="padding:9px 12px;text-align:right;font-weight:700;color:#059669;">${formatINR(b.received)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:9px 12px;font-weight:600;">Balance (बकाया)</td><td style="padding:9px 12px;text-align:right;font-weight:700;color:#d97706;">${formatINR(b.balance)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:9px 12px;font-weight:600;">Advance (एडवांस)</td><td style="padding:9px 12px;text-align:right;font-weight:700;color:#4f46e5;">${formatINR(b.advance)}</td></tr>
+              <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:9px 12px;font-weight:600;">Method (माध्यम)</td><td style="padding:9px 12px;text-align:right;font-weight:600;">${escapeHtml(b.method || 'UPI')} ${b.utr ? '(' + escapeHtml(b.utr) + ')' : ''}</td></tr>
+              <tr style="background:#f0fdf4;"><td style="padding:10px 12px;font-weight:700;">Status (स्थिति)</td><td style="padding:10px 12px;text-align:right;font-weight:700;color:#065f46;">${escapeHtml(b.status || 'Unpaid')}</td></tr>
+            </tbody>
+          </table>
+          <p style="margin:0;font-size:11px;color:#64748b;text-align:center;">This is a computer-generated payment receipt from Tenant Portal.</p>
+        </div>
+      `;
+      generateRealPDF(receiptHtml, safeName);
+    }
+
+    function generateRealPDF(htmlContent, baseFilename) {
+      playSfx('click');
+      const safeFile = String(baseFilename).replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf';
+
+      // Render inside a temporary VISIBLE overlay so html2canvas never produces a blank PDF
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.72);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;overflow-y:auto;';
+
+      const statusBanner = document.createElement('div');
+      statusBanner.style.cssText = 'color:#fff;font-family:Inter,Arial,sans-serif;font-size:13px;font-weight:600;margin-bottom:12px;padding:8px 16px;background:#2563eb;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+      statusBanner.textContent = 'Generating PDF... Please wait';
+
+      const sheet = document.createElement('div');
+      sheet.style.cssText = 'width:794px;max-width:100%;background:#ffffff;color:#111827;padding:24px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,0.35);';
+      sheet.innerHTML = htmlContent;
+
+      overlay.appendChild(statusBanner);
+      overlay.appendChild(sheet);
+      document.body.appendChild(overlay);
+
+      if (window.html2pdf) {
+        setTimeout(() => {
+          window.html2pdf().set({
+            margin: [10, 10, 10, 10],
+            filename: safeFile,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(sheet).save().then(() => {
+            overlay.remove();
+            showToast(`Downloaded ${safeFile}`, 'success');
+          }).catch(() => {
+            overlay.remove();
+            window.print();
+          });
+        }, 120);
+      } else {
+        overlay.remove();
+        window.print();
+      }
+    }
+
+    // ==================== MODAL HELPERS ====================
+    function openQuickResponseModal(tenantId, billId = '') {
+      const tn = state.tenants.find(x => x.id === tenantId);
+      if (!tn) return;
+      const b = billId ? state.bills.find(x => x.id === billId) : getTenantBills(tn.id)[0];
+      const ll = state.landlord;
+      const amountText = b ? `Payable: ${formatINR(b.payable)}, Received: ${formatINR(b.received)}, Balance: ${formatINR(b.balance)}` : `Monthly Rent: ${formatINR(tn.rent)}`;
+      const msgReminder = `Namaste ${tn.name}, your rent & utility bill for ${tn.unitNumber} is ready. ${amountText}. Status: ${b ? b.status : 'Pending'}. - ${ll.name} (${ll.phone})`;
+      const msgPaid = `Namaste ${tn.name}, we have received your payment for ${tn.unitNumber}. Thank you! ${amountText}. - ${ll.name}`;
+      const msgKey = `Namaste ${tn.name}, your Tenant Portal login details for ${tn.unitNumber} are -> Mobile: ${tn.phone}, Unit: ${tn.unitNumber}, Secret Key: ${tn.secretKey}. - ${ll.name}`;
+      const cleanPhone = String(tn.phone || '').replace(/\D/g, '');
+      const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+
+      openModal(`
+        <h3 class="text-lg font-bold mb-1">⚡ Quick Response · ${escapeHtml(tn.unitNumber)}</h3>
+        <p class="text-xs opacity-65 mb-4">Send instant messages to <strong>${escapeHtml(tn.name)}</strong> (${escapeHtml(tn.phone)})</p>
+        <div class="space-y-3">
+          ${[
+            { title: 'Bill / Payment Reminder', text: msgReminder, color: 'blue' },
+            { title: 'Payment Received Thanks', text: msgPaid, color: 'emerald' },
+            { title: 'Send Portal Secret Key', text: msgKey, color: 'indigo' }
+          ].map((item, idx) => `
+            <div class="surface-card rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-${item.color}-600 dark:text-${item.color}-400">${item.title}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="copyTextMsg(\`${escapeHtml(item.text).replace(/`/g, '')}\`)" class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-[11px] font-semibold apple-btn">Copy</button>
+                  <a href="https://wa.me/${waPhone}?text=${encodeURIComponent(item.text)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold apple-btn">WhatsApp</a>
+                </div>
+              </div>
+              <p class="text-xs opacity-80 leading-relaxed">${escapeHtml(item.text)}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-end pt-4">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl surface-card text-sm font-semibold">Close</button>
+        </div>
+      `);
+    }
+
+    function copyTextMsg(text) {
+      playSfx('click');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Message copied!', 'success');
+    }
+
+    function openModal(html) {
+      playSfx('pop');
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-box').innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // Boot
+    applyTheme();
+    document.getElementById('sfx-toggle').textContent = sfxMuted ? '🔇' : '🔊';
+    renderApp();
+  </script>
+</body>
+</html>
